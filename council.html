@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Royal Council — Order of Ceremony</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400;1,9..144,500&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#2b2118;
+    --ink-soft:#5a4a38;
+    --parch:#f3e9d6;
+    --parch-deep:#ebdcc1;
+    --oxblood:#7c2d2d;
+    --oxblood-deep:#5e1f1f;
+    --gold:#b58a3a;
+    --rule:#c9b48a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{background:#43352a;}
+  body{
+    font-family:'EB Garamond',Georgia,serif;
+    color:var(--ink);
+    display:flex;justify-content:center;
+    padding:32px 16px;line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  .charter{
+    width:100%;max-width:760px;position:relative;
+    background:radial-gradient(120% 60% at 50% -6%, #f8f0e0 0%, var(--parch) 45%, var(--parch-deep) 100%);
+    padding:56px 60px 48px;
+    box-shadow:0 30px 60px -20px rgba(0,0,0,.6), 0 0 0 1px rgba(0,0,0,.05);
+    overflow:hidden;
+  }
+  .charter::before{
+    content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E");
+    mix-blend-mode:multiply;
+  }
+  .charter::after{
+    content:"";position:absolute;inset:14px;pointer-events:none;
+    border:1.5px solid var(--rule);
+    box-shadow:inset 0 0 0 4px rgba(201,180,138,.25);
+  }
+  .inner{position:relative;z-index:2;animation:rise .9s ease both;}
+  @keyframes rise{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+
+  .crest{text-align:center;font-family:'Fraunces',serif;font-size:12px;letter-spacing:.42em;text-transform:uppercase;color:var(--oxblood);font-weight:600;}
+  .crest .mark{display:block;font-size:22px;letter-spacing:0;color:var(--gold);margin-bottom:8px;}
+  h1{font-family:'Fraunces',serif;font-weight:700;font-size:clamp(36px,7vw,54px);text-align:center;line-height:1.02;margin:6px 0 2px;letter-spacing:-.01em;}
+  .subtitle{text-align:center;font-family:'Fraunces',serif;font-style:italic;font-size:16px;color:var(--ink-soft);margin-bottom:4px;}
+  .creed{text-align:center;font-style:italic;font-size:18px;color:var(--oxblood-deep);max-width:46ch;margin:12px auto 0;}
+
+  .divider{display:flex;align-items:center;justify-content:center;gap:14px;margin:26px 0;color:var(--gold);}
+  .divider::before,.divider::after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,var(--rule),transparent);}
+  .divider span{font-size:15px;}
+
+  .section-label{font-family:'Fraunces',serif;font-size:12px;letter-spacing:.32em;text-transform:uppercase;color:var(--oxblood);font-weight:600;margin:0 0 14px;display:flex;align-items:center;gap:12px;}
+  .section-label::after{content:"";height:1px;flex:1;background:var(--rule);opacity:.6;}
+
+  .proclaim{text-align:center;font-style:italic;font-size:18px;color:var(--oxblood-deep);background:rgba(124,45,45,.05);border-top:1px solid rgba(124,45,45,.18);border-bottom:1px solid rgba(124,45,45,.18);padding:16px 18px;}
+  .proclaim b{font-family:'Fraunces',serif;font-style:normal;font-weight:600;}
+
+  .law{font-size:16px;color:var(--ink-soft);text-align:center;margin:14px auto 0;max-width:54ch;}
+  .law em{font-style:italic;color:var(--ink);}
+  .law .speak{font-family:'Fraunces',serif;font-style:italic;color:var(--oxblood-deep);font-size:18px;}
+
+  .symbols{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 10px;margin-top:6px;}
+  .sym{font-family:'Fraunces',serif;font-size:13px;font-weight:500;color:var(--ink);background:var(--parch);border:1px solid var(--rule);padding:5px 14px;border-radius:2px;letter-spacing:.02em;}
+
+  ol.order{list-style:none;counter-reset:step;margin-top:4px;}
+  ol.order > li{counter-increment:step;position:relative;padding:14px 0 14px 56px;border-bottom:1px dotted rgba(90,74,56,.3);}
+  ol.order > li:last-child{border-bottom:none;}
+  ol.order > li::before{
+    content:counter(step,upper-roman);
+    position:absolute;left:0;top:13px;
+    font-family:'Fraunces',serif;font-weight:600;font-size:15px;
+    color:#f5e9d2;background:var(--oxblood);
+    width:34px;height:34px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 4px 10px -4px rgba(94,31,31,.6);
+  }
+  .step-name{font-family:'Fraunces',serif;font-weight:600;font-size:19px;color:var(--ink);}
+  .step-desc{font-size:16px;color:var(--ink-soft);margin-top:2px;}
+
+  .res{margin-top:10px;padding-left:2px;}
+  .res .res-head{font-family:'Fraunces',serif;font-size:12px;letter-spacing:.18em;text-transform:uppercase;font-weight:600;margin:10px 0 4px;}
+  .res .delight{color:var(--oxblood);}
+  .res .duty{color:var(--gold);}
+  .res ul{list-style:none;}
+  .res ul li{padding:4px 0 4px 18px;position:relative;font-size:16px;color:var(--ink);}
+  .res ul li::before{content:"❧";position:absolute;left:0;color:var(--rule);font-size:13px;top:5px;}
+  .scan-axes{display:flex;flex-wrap:wrap;gap:6px 8px;margin:6px 0 2px 18px;}
+  .scan-axes .axis{font-family:'Fraunces',serif;font-size:12px;font-weight:500;background:rgba(181,138,58,.12);border:1px solid rgba(181,138,58,.4);padding:3px 11px;border-radius:2px;}
+
+  .verdict{text-align:center;background:var(--oxblood);color:#f5e9d2;padding:24px;margin:30px 0 26px;box-shadow:0 8px 22px -10px rgba(94,31,31,.7);}
+  .verdict .vl{font-family:'Fraunces',serif;font-size:11px;letter-spacing:.34em;text-transform:uppercase;color:var(--gold);margin-bottom:8px;}
+  .verdict .vq{font-family:'Fraunces',serif;font-style:italic;font-size:clamp(20px,4vw,27px);line-height:1.2;}
+
+  .close-block{text-align:center;margin-bottom:22px;}
+  .cr{margin:6px 0;font-size:18px;}
+  .cr .who{font-family:'Fraunces',serif;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--gold);display:block;margin-bottom:2px;}
+  .cr .line{font-style:italic;color:var(--oxblood-deep);}
+  .cr.both .line{font-family:'Fraunces',serif;font-style:normal;font-weight:600;font-size:22px;color:var(--ink);}
+
+  .guardrail{text-align:center;font-size:15px;color:var(--ink-soft);border-top:1px solid var(--rule);padding-top:16px;max-width:52ch;margin:0 auto;}
+  .guardrail b{color:var(--oxblood);font-weight:500;}
+
+  .print-btn{position:fixed;top:18px;right:18px;z-index:50;font-family:'Fraunces',serif;font-size:13px;letter-spacing:.08em;background:var(--oxblood);color:#f3e9d6;border:none;padding:10px 18px;border-radius:3px;cursor:pointer;box-shadow:0 6px 16px -6px rgba(0,0,0,.5);}
+  .print-btn:hover{background:var(--oxblood-deep);}
+
+  @media print{
+    html,body{background:#fff;padding:0;}
+    .charter{box-shadow:none;max-width:none;}
+    .print-btn{display:none;}
+    .verdict{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    ol.order > li::before{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    @page{margin:13mm;}
+  }
+  @media (max-width:560px){.charter{padding:40px 26px 34px;}}
+</style>
+</head>
+<body>
+<button class="print-btn" onclick="window.print()">Print / Save PDF</button>
+
+<div class="charter">
+  <div class="inner">
+
+    <div class="crest"><span class="mark">♛</span>The Charter &amp; Order of</div>
+    <h1>The Royal Council</h1>
+    <p class="subtitle">Convening the Sunday Court &mdash; and Impromptu sessions as the realm requires</p>
+    <p class="creed">We place the delight first, and let the rest fit around it.</p>
+
+    <div class="divider"><span>❧</span></div>
+
+    <div class="section-label">The Opening Proclamation</div>
+    <div class="proclaim">
+      <b>Hear ye, hear ye</b> &mdash; the Royal Council calls the Sunday Court to session.
+    </div>
+    <p class="law">
+      <b>The Law of Introduction.</b> Before any soul may speak for the first time, they shall announce themselves:
+      <br><span class="speak">&ldquo;It is I, &lt;title&gt;, &lt;name&gt;.&rdquo;</span>
+    </p>
+
+    <div class="divider"><span>✦</span></div>
+
+    <div class="section-label">The Regalia of the Court</div>
+    <div class="symbols">
+      <span class="sym">Signage</span>
+      <span class="sym">Sceptres</span>
+      <span class="sym">Crowns</span>
+      <span class="sym">Mugs</span>
+      <span class="sym">Music</span>
+    </div>
+
+    <div class="divider"><span>❧</span></div>
+
+    <div class="section-label">The Order of Proceedings</div>
+    <ol class="order">
+      <li>
+        <div class="step-name">Proclamation</div>
+        <div class="step-desc">The opening is spoken. The Court is in session.</div>
+      </li>
+      <li>
+        <div class="step-name">Music &amp; Symbols</div>
+        <div class="step-desc">Sound the music, take up the regalia, crowns on. The week is set aside; the Court begins.</div>
+      </li>
+      <li>
+        <div class="step-name">The Call for Special Resolutions</div>
+        <div class="step-desc">&ldquo;Are there any special resolutions to discuss?&rdquo; — named now, debated in their turn.</div>
+      </li>
+      <li>
+        <div class="step-name">Standard Resolutions</div>
+        <div class="step-desc">The heart of the Court. Delight is heard first; duty is heard after, and kept brief.</div>
+        <div class="res">
+          <div class="res-head delight">Of Delight &mdash; asked first</div>
+          <ul>
+            <li><em>Celebrate:</em> What made this week worth living?</li>
+            <li><em>Correct:</em> Where did the week chafe?</li>
+            <li><em>Choose:</em> What delight shall we hold space for?</li>
+          </ul>
+          <div class="res-head delight" style="margin-top:8px;">The Balance Scan &mdash; which has gone quiet?</div>
+          <div class="scan-axes">
+            <span class="axis">Us</span><span class="axis">Family</span><span class="axis">Friends</span>
+            <span class="axis">Hobbies</span><span class="axis">Exploration</span><span class="axis">Relaxation</span>
+          </div>
+          <div class="res-head duty">Of Duty &mdash; asked after, kept short</div>
+          <ul>
+            <li>What must we tend to — money, household, logistics?</li>
+            <li>What can we drop? <em>(To add anything, we remove something.)</em></li>
+          </ul>
+        </div>
+      </li>
+      <li>
+        <div class="step-name">Special Resolutions</div>
+        <div class="step-desc">The larger matters named earlier are now taken up and decided.</div>
+      </li>
+      <li>
+        <div class="step-name">Resolution Summary</div>
+        <div class="step-desc">Action items and their assignees, recorded plainly. Kept brief — this is a Court, not a standup.</div>
+      </li>
+      <li>
+        <div class="step-name">Conclusion Pronouncement</div>
+        <div class="step-desc">The Verdict is asked, and the Court is closed in the manner appointed below.</div>
+      </li>
+    </ol>
+
+    <div class="verdict">
+      <div class="vl">The Verdict of the Court</div>
+      <div class="vq">Did we live more by choice this week than last?</div>
+    </div>
+
+    <div class="section-label">The Closing &mdash; Call &amp; Response</div>
+    <div class="close-block">
+      <div class="cr"><span class="who">The one who calls</span><span class="line">&ldquo;The Sunday Court is adjourned.&rdquo;</span></div>
+      <div class="cr both"><span class="who">Both, together &mdash; mugs raised</span><span class="line">&ldquo;Long live the life we choose.&rdquo;</span></div>
+    </div>
+
+  </div>
+</div>
+
+</body>
+</html>
