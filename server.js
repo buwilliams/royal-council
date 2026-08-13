@@ -20,7 +20,9 @@ const DATA_DIR = process.env.DATA_DIR || path.join(ROOT, 'data');
 const COURT_DIR = path.join(DATA_DIR, 'courts');
 const COUNCIL_PATH = path.join(DATA_DIR, 'council.json');
 const PIN = String(process.env.PIN || '9090');
-const USERS = String(process.env.USERS || 'Buddy,Chris').split(',').map((s) => s.trim()).filter(Boolean);
+// Seed roster for a fresh install only — after that, members live in council.json
+// and are managed in-app (seat/unseat from the Council screen).
+const SEED_USERS = String(process.env.USERS || 'Buddy,Casey').split(',').map((s) => s.trim()).filter(Boolean);
 
 fs.mkdirSync(COURT_DIR, { recursive: true });
 
@@ -46,7 +48,7 @@ function atomicWrite(p, doc) {
 function readCouncil() {
   if (!fs.existsSync(COUNCIL_PATH)) {
     const fresh = {
-      members: Object.fromEntries(USERS.map((u) => [u, { title: 'Keeper of the Realm', name: u }])),
+      members: Object.fromEntries(SEED_USERS.map((u) => [u, { title: 'Keeper of the Realm', name: u }])),
       scroll: [],   // { id, kind: delight|special|remember|logistics, text, author, at }
       decrees: [],  // { id, text, assignee, due, done, courtId, at }
     };
@@ -131,40 +133,62 @@ async function handleAPI(req, res, urlPath) {
   if (seg[1] === 'login' && method === 'POST') {
     const body = await readBody(req);
     if (!pinOk(body.pin)) return sendJSON(res, 401, { error: 'The gate does not open. Wrong PIN.' });
-    return sendJSON(res, 200, { ok: true, users: USERS });
+    const c = readCouncil();
+    return sendJSON(res, 200, { ok: true, users: Object.keys(c.members), members: c.members });
   }
 
-  // Everything below requires the PIN header and a known user.
+  // Everything below requires the PIN header and a seated member.
   if (!pinOk(req.headers['x-pin'])) return sendJSON(res, 401, { error: 'Unauthorized' });
+  const council = readCouncil();
+  const members = () => Object.keys(council.members);
   const actor = String(req.headers['x-user'] || '');
-  if (!USERS.includes(actor)) return sendJSON(res, 401, { error: 'Unknown user' });
+  if (!members().includes(actor)) return sendJSON(res, 401, { error: 'Unknown user' });
 
   // GET /api/state — everything the client needs in one fetch
   if (seg[1] === 'state' && method === 'GET') {
     const courts = listCourts();
     const active = courts.find((c) => !c.closedAt);
     return sendJSON(res, 200, {
-      council: readCouncil(),
+      council,
       courts,
       activeCourt: active ? readCourt(active.id) : null,
-      users: USERS,
+      users: members(),
     });
   }
 
   // PUT /api/members/me — set your own title/name
   if (seg[1] === 'members' && seg[2] === 'me' && method === 'PUT') {
     const body = await readBody(req);
-    const council = readCouncil();
-    council.members[actor] = council.members[actor] || {};
     if (body.title != null) council.members[actor].title = String(body.title).slice(0, 60) || 'Keeper of the Realm';
     if (body.name != null) council.members[actor].name = String(body.name).slice(0, 40) || actor;
     writeCouncil(council);
     return sendJSON(res, 200, council);
   }
 
+  // POST /api/members { name } — seat a new member at the Council table
+  if (seg[1] === 'members' && seg.length === 2 && method === 'POST') {
+    const body = await readBody(req);
+    const name = String(body.name || '').replace(/[/\\]/g, '').trim().slice(0, 40);
+    if (!name) return sendJSON(res, 400, { error: 'A member must have a name' });
+    if (council.members[name]) return sendJSON(res, 400, { error: name + ' is already seated' });
+    council.members[name] = { title: 'Keeper of the Realm', name };
+    writeCouncil(council);
+    return sendJSON(res, 200, council);
+  }
+
+  // DELETE /api/members/:name — unseat a member (never yourself, never the last)
+  if (seg[1] === 'members' && seg.length === 3 && method === 'DELETE') {
+    const name = seg[2];
+    if (!council.members[name]) return sendJSON(res, 404, { error: 'No such member' });
+    if (name === actor) return sendJSON(res, 400, { error: 'You cannot unseat yourself' });
+    if (members().length <= 1) return sendJSON(res, 400, { error: 'The Council cannot be emptied' });
+    delete council.members[name];
+    writeCouncil(council);
+    return sendJSON(res, 200, council);
+  }
+
   // /api/scroll — the running inbox between Courts
   if (seg[1] === 'scroll') {
-    const council = readCouncil();
     if (seg.length === 2 && method === 'POST') {
       const body = await readBody(req);
       const text = String(body.text || '').trim();
@@ -182,7 +206,6 @@ async function handleAPI(req, res, urlPath) {
 
   // /api/decrees — action items; toggle done, strike from the record
   if (seg[1] === 'decrees' && seg.length === 3) {
-    const council = readCouncil();
     const d = council.decrees.find((x) => x.id === seg[2]);
     if (!d) return sendJSON(res, 404, { error: 'No such decree' });
     if (method === 'PATCH') {
@@ -244,7 +267,7 @@ async function handleAPI(req, res, urlPath) {
         }
         if (Array.isArray(body.specialIds)) doc.specialIds = body.specialIds.map(String).slice(0, 50);
         if (Array.isArray(body.axes)) doc.axes = body.axes.filter((a) => AXES.includes(a));
-        if (Array.isArray(body.introduced)) doc.introduced = body.introduced.filter((u) => USERS.includes(u));
+        if (Array.isArray(body.introduced)) doc.introduced = body.introduced.filter((u) => members().includes(u));
         if (body.specialNotes && typeof body.specialNotes === 'object') {
           for (const [k, v] of Object.entries(body.specialNotes)) doc.specialNotes[String(k)] = String(v).slice(0, 1000);
         }
@@ -252,7 +275,7 @@ async function handleAPI(req, res, urlPath) {
           doc.decreeDrafts = body.decreeDrafts.slice(0, 30).map((d) => ({
             id: d.id && /^[a-z0-9]+$/.test(String(d.id)) ? String(d.id) : uid(),
             text: String(d.text || '').slice(0, 300),
-            assignee: USERS.includes(d.assignee) ? d.assignee : actor,
+            assignee: members().includes(d.assignee) ? d.assignee : actor,
             due: /^\d{4}-\d{2}-\d{2}$/.test(String(d.due || '')) ? d.due : null,
           })).filter((d) => d.text.trim());
         }
@@ -266,7 +289,6 @@ async function handleAPI(req, res, urlPath) {
         const body = await readBody(req);
         doc.verdict = body.verdict === 'choice' ? 'choice' : 'held';
         doc.closedAt = Date.now();
-        const council = readCouncil();
         const consume = new Set(Array.isArray(body.consumeScrollIds) ? body.consumeScrollIds.map(String) : []);
         doc.specialIds.forEach((id) => consume.add(id));
         doc.scrollHeard = council.scroll.filter((x) => consume.has(x.id));

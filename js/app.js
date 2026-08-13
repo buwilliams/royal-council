@@ -5,8 +5,9 @@
 const $app = document.getElementById('app');
 
 const UI = {
-  screen: 'home',      // home | ceremony | ledger | court | title
+  screen: 'home',      // home | ceremony | ledger | court | council
   pendingUsers: null,  // login step 2
+  pendingMembers: null, // titles for the announce screen
   pinDraft: '',
   viewCourt: null,     // full doc for a ledger entry
   axisInfo: null,      // { gaps, total } for the balance scan
@@ -140,7 +141,7 @@ function render() {
   else {
     const s = {
       home: screenHome, ceremony: screenCeremony, ledger: screenLedger,
-      court: screenCourtDetail, title: screenTitle,
+      court: screenCourtDetail, council: screenCouncil,
     }[UI.screen] || screenHome;
     html = s();
   }
@@ -194,6 +195,7 @@ ACTIONS.gate = () => withBusy(async () => {
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || 'Login failed');
   UI.pendingUsers = data.users;
+  UI.pendingMembers = data.members || {};
   UI.pinDraft = pin;
 });
 
@@ -204,15 +206,17 @@ function screenAnnounce() {
     <p class="law">Before any soul may enter, they shall announce themselves:
       <br><span class="speak">&ldquo;It is I, &lt;title&gt;, &lt;name&gt;.&rdquo;</span></p>
     ${divider('✦')}
-    ${UI.pendingUsers.map((u) => `
-      <button class="intro-btn" data-act="announce" data-arg="${esc(u)}">&ldquo;It is I &mdash; <b>${esc(u)}</b>.&rdquo;</button>
-    `).join('')}
+    ${UI.pendingUsers.map((u) => {
+      const m = (UI.pendingMembers || {})[u] || {};
+      return `<button class="intro-btn" data-act="announce" data-arg="${esc(u)}">&ldquo;It is I, ${esc(m.title || 'Keeper of the Realm')}, <b>${esc(m.name || u)}</b>.&rdquo;</button>`;
+    }).join('')}
   `);
 }
 
 ACTIONS.announce = (user) => withBusy(async () => {
   await Store.login(user, UI.pinDraft);
   UI.pendingUsers = null;
+  UI.pendingMembers = null;
   UI.pinDraft = '';
   await initialLoad();
 });
@@ -288,7 +292,7 @@ function screenHome() {
     ${divider()}
     <div class="btn-row">
       <button class="btn btn-quiet" data-act="nav" data-arg="ledger">The Ledger</button>
-      <button class="btn btn-quiet" data-act="nav" data-arg="title">My Title</button>
+      <button class="btn btn-quiet" data-act="nav" data-arg="council">The Council</button>
     </div>
     <p class="center" style="margin-top:14px"><button class="linklike" data-act="logout">Depart the Court</button></p>
   `);
@@ -656,22 +660,53 @@ function screenCourtDetail() {
   `);
 }
 
-/* ---------- my title ---------- */
+/* ---------- the Council (my title + the seated members) ---------- */
 
-function screenTitle() {
+function screenCouncil() {
   const me = Store.myStyle;
   return sheet(`
-    ${topbar('My Title')}
+    ${topbar('The Council')}
     <p class="law">By what style shall the Court know you?
       <br><span class="speak">&ldquo;It is I, ${esc(me.title)}, ${esc(me.name)}.&rdquo;</span></p>
     ${divider('✦')}
-    <label class="field"><span class="lab">Title</span>
+    <label class="field"><span class="lab">My title</span>
       <input type="text" id="titleDraft" value="${esc(me.title)}" placeholder="Duchess of the Long Sunday"></label>
-    <label class="field"><span class="lab">Name</span>
+    <label class="field"><span class="lab">My name</span>
       <input type="text" id="nameDraft" value="${esc(me.name)}"></label>
     <button class="btn btn-royal" data-act="saveTitle">Let It Be Known</button>
+
+    ${divider()}
+    <div class="section-label">The Seated Members</div>
+    ${Store.session.users.map((u) => {
+      const m = Store.member(u);
+      return `<div class="scroll-item">
+        <span class="glyph">♛</span>
+        <span class="txt">${esc(m.name)} <span class="who">&mdash; ${esc(m.title)}${u === Store.me ? ' (you)' : ''}</span></span>
+        ${u === Store.me ? '' : `<button class="del" data-act="unseat" data-arg="${esc(u)}" aria-label="Unseat">✕</button>`}
+      </div>`;
+    }).join('')}
+    <div class="gap"></div>
+    <div class="section-label">Seat a New Member</div>
+    <label class="field"><input type="text" id="memberDraft" placeholder="Their name" autocomplete="off"></label>
+    <button class="btn btn-gold" data-act="seat">Seat at the Council Table</button>
   `);
 }
+
+ACTIONS.seat = () => withBusy(async () => {
+  const name = document.getElementById('memberDraft').value.trim();
+  if (!name) throw new Error('A member must have a name.');
+  const council = await Store.mutateCouncil('/api/members', 'POST', { name });
+  Store.session.users = Object.keys(council.members);
+  Store.saveSession();
+  toast(name + ' is seated at the Council', true);
+});
+
+ACTIONS.unseat = (user) => withBusy(async () => {
+  if (!confirm('Unseat ' + Store.member(user).name + ' from the Council? Their past words remain in the Ledger.')) return;
+  const council = await Store.mutateCouncil('/api/members/' + encodeURIComponent(user), 'DELETE');
+  Store.session.users = Object.keys(council.members);
+  Store.saveSession();
+});
 
 ACTIONS.saveTitle = () => withBusy(async () => {
   await Store.mutateCouncil('/api/members/me', 'PUT', {

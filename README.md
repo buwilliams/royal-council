@@ -43,8 +43,9 @@ fly secrets set PIN=1234        # change the household PIN
 
 Data lives on the `council_data` volume: `/data/council.json` (members, the
 Scroll, decrees) and `/data/courts/<id>.json` (one file per Court — the
-Ledger). Users come from the `USERS` env var (default `Buddy,Chris`); titles
-are chosen in-app.
+Ledger). The `USERS` env var (default `Buddy,Casey`) only seeds a fresh
+install; after that, members are seated and unseated in-app from the Council
+screen, where titles are chosen too.
 
 ## Layout
 
